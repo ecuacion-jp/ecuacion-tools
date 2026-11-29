@@ -13,3 +13,15 @@ updates:
           - "*"
     ignore:
       - dependency-name: "jp.ecuacion.*:*"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "cron"
+      cronjob: "0 0 20 * *"
+      timezone: "Asia/Tokyo"
+    target-branch: "develop"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
