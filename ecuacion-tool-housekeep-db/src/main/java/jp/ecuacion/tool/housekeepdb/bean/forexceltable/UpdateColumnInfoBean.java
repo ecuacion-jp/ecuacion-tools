@@ -38,7 +38,7 @@ import org.jspecify.annotations.Nullable;
     conditionPropertyPath = "valueTypeInternalValue",
     conditionValueString = {UpdateColumnInfoBean.VALUE_TYPE_CURRENT_TIMESTAMP,
         UpdateColumnInfoBean.VALUE_TYPE_NULL},
-    notEmptyWhenConditionNotSatisfied = true)
+    oppositeWhenConditionNotSatisfied = true)
 @SuppressWarnings("NullAway.Init")
 public class UpdateColumnInfoBean extends StringExcelTableBean {
 

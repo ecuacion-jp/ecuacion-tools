@@ -56,7 +56,7 @@ import org.jspecify.annotations.Nullable;
     propertyPath = {"softDeleteUpdateUserIdColumnNeedsQuotationMark",
         "softDeleteUpdateUserIdColumnValue"},
     conditionPropertyPath = "softDeleteUpdateUserIdColumn",
-    conditionValueState = ConditionValueState.EMPTY, notEmptyWhenConditionNotSatisfied = true)
+    conditionValueState = ConditionValueState.EMPTY, oppositeWhenConditionNotSatisfied = true)
 // fields related to soft delete must be null when isSoftDelete is hard
 // ("softDeleteUpdateUserIdColumnNeedsQuotationMark", "softDeleteUpdateUserIdColumnValue" are
 // covered with the next @ConditionalEmpty)
@@ -69,7 +69,7 @@ import org.jspecify.annotations.Nullable;
     propertyPath = {"softDeleteUpdateUserIdColumnNeedsQuotationMark",
         "softDeleteUpdateUserIdColumnValue"},
     conditionPropertyPath = "softDeleteUpdateUserIdColumn",
-    conditionValueState = ConditionValueState.EMPTY, notEmptyWhenConditionNotSatisfied = true)
+    conditionValueState = ConditionValueState.EMPTY, oppositeWhenConditionNotSatisfied = true)
 @SuppressWarnings("NullAway.Init")
 public class RelatedTableInfoBean extends StringExcelTableBean implements DeleteTargetInfo {
 
