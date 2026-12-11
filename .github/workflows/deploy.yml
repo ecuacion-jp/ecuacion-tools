@@ -34,12 +34,25 @@ jobs:
       - uses: ecuacion-jp/ecuacion-lib/.github/actions/resolve-tag@main
         id: tag
 
+      # "Update versions" below picks the latest ecuacion-splib on Maven Central, so stop here when the
+      # latest release has not been published there yet. A version pinned in <parent> of pom.xml (not
+      # a SNAPSHOT, such as on a maintenance branch) is neither checked nor updated.
+      - uses: ecuacion-jp/ecuacion-lib/.github/actions/check-published-on-maven-central@main
+        id: splib
+        with:
+          repository: ecuacion-jp/ecuacion-splib
+          group-id: jp.ecuacion.splib
+          artifact-id: ecuacion-splib-dependencies
+          pom: ecuacion-tools/pom.xml
+
       - uses: actions/setup-java@v5
         with:
           java-version: '21'
           distribution: 'temurin'
 
-      # Install dependencies in order (ecuacion-lib → ecuacion-utils → ecuacion-splib)
+      # Install dependencies in order (ecuacion-lib → ecuacion-utils → ecuacion-splib).
+      # They are only needed for Maven to read pom.xml, whose <parent> is a SNAPSHOT until
+      # "Update versions". The build itself uses the released versions on Maven Central.
       - uses: ecuacion-jp/ecuacion-lib/.github/actions/install-ecuacion-dependency@main
         with:
           repository: ecuacion-jp/ecuacion-lib
@@ -58,11 +71,18 @@ jobs:
           path: ecuacion-splib
           extra-mvn-args: -Dwagon.skip=true
 
-      - name: Set version
+      - name: Update versions
         working-directory: ecuacion-tools
         env:
           NEW_VERSION: ${{ steps.tag.outputs.value }}
-        run: mvn versions:set -DnewVersion="$NEW_VERSION" -DgenerateBackupPoms=false
+          SPLIB_PINNED: ${{ steps.splib.outputs.pinned }}
+        run: |
+          mvn versions:set -DnewVersion="$NEW_VERSION" -DgenerateBackupPoms=false
+          # -DallowPreReleases=true: without it, pre-release versions such as 5.0.0-rc.N are not
+          # offered, which would leave <parent> at its SNAPSHOT value.
+          if [ "$SPLIB_PINNED" != "true" ]; then
+            mvn versions:update-parent -DallowPreReleases=true -DgenerateBackupPoms=false
+          fi
 
       - name: Build
         working-directory: ecuacion-tools
