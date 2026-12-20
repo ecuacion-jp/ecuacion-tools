@@ -53,7 +53,7 @@ class CommandApiServiceTest {
   private static final String SCRIPT_ID = "script.under-test";
 
   /**
-   * Matches {@code CommandApiService.SCRIPT_PROPERTIES_SOURCE_NAME_MARKER}, so the registered
+   * Matches {@code CommandApiService.SCRIPT_PROPERTIES_SOURCE_NAME_PATTERN}, so the registered
    * script definition resolves the same way a real {@code ecuacion-tool-command-api-scripts.properties}
    * entry would.
    */
@@ -77,7 +77,7 @@ class CommandApiServiceTest {
 
   @Test
   void constructorThrowsWhenScriptPropertiesFileIsAbsent() {
-    // No PropertySource matching SCRIPT_PROPERTIES_SOURCE_NAME_MARKER is registered at all,
+    // No PropertySource matching SCRIPT_PROPERTIES_SOURCE_NAME_PATTERN is registered at all,
     // simulating ecuacion-tool-command-api-scripts.properties missing entirely.
     MockEnvironment env = new MockEnvironment();
     env.setProperty("jp.ecuacion.tool.command-api.api-key-required", "false");
@@ -340,7 +340,7 @@ class CommandApiServiceTest {
     CommandApiResponse result = service.executeScriptByKey(HttpMethod.POST, SCRIPT_ID, null);
 
     assertEquals("AAAAAAAAAA", result.stdout());
-    assertEquals(Boolean.TRUE, result.stdoutTruncated());
+    assertEquals(true, result.stdoutTruncated());
     assertNull(result.stderrTruncated());
   }
 

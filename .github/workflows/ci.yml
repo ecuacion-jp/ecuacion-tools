@@ -7,6 +7,9 @@ on:
   pull_request:
     branches:
       - main
+      # PRs to develop run CI only when they come from forks (see the if of the job below),
+      # since the push trigger does not fire for branches of forks.
+      - develop
 
 env:
   MAVEN_OPTS: -Xmx2g
@@ -19,6 +22,10 @@ permissions:
 
 jobs:
   verify:
+    # Runs on pushes, on PRs to main, and on PRs to develop from forks.
+    # PRs to develop from this repository (including Dependabot) are skipped,
+    # since the push to their branch already runs CI.
+    if: github.event_name != 'pull_request' || github.base_ref == 'main' || github.event.pull_request.head.repo.full_name != github.repository
     strategy:
       fail-fast: false
       matrix:
