@@ -94,18 +94,22 @@ public class CommandApiService {
   private static final String PREFIX_ALL = "ALL:";
 
   /**
-   * A substring unique to the {@link PropertySource} name Spring Boot assigns to a config file
-   * loaded via {@code spring.config.name} (see {@code WebApplication}) — e.g. {@code "Config
+   * Matches the part unique to the {@link PropertySource} name Spring Boot assigns to a config
+   * file loaded via {@code spring.config.name} (see {@code WebApplication}) — e.g. {@code "Config
    * resource 'class path resource [ecuacion-tool-command-api-scripts.properties]' via location
-   * 'optional:classpath:/'"}. Used to resolve {@code scriptId} only from this dedicated file,
-   * not from the full merged {@link Environment}
+   * 'optional:classpath:/'"}, or {@code "Config resource 'file
+   * [/path/to/app-conf/ecuacion-tool-command-api-scripts.properties]' via location ..."} when
+   * loaded from a directory. The file name must directly follow the opening bracket or a path
+   * separator (either OS's), so that a file whose name merely ends with it (e.g. {@code
+   * foo-ecuacion-tool-command-api-scripts.properties}) does not match. Used to resolve
+   * {@code scriptId} only from this dedicated file, not from the full merged {@link Environment}
    * (which also includes {@code application.properties},
    * JVM system properties, and OS environment variables) — otherwise a client-supplied
    * {@code scriptId} could coincidentally match an unrelated property/env var (e.g. {@code HOME},
    * {@code AWS_SECRET_ACCESS_KEY}) and leak its value via the "not found" error response.
    */
-  private static final String SCRIPT_PROPERTIES_SOURCE_NAME_MARKER =
-      "[ecuacion-tool-command-api-scripts.properties]";
+  private static final Pattern SCRIPT_PROPERTIES_SOURCE_NAME_PATTERN =
+      Pattern.compile("[\\[/\\\\]ecuacion-tool-command-api-scripts\\.properties\\]");
 
   /**
    * Which HTTP method(s) a script definition allows on {@code execute}, expressed by an
@@ -150,7 +154,7 @@ public class CommandApiService {
     this.env = env;
 
     if (env.getPropertySources().stream()
-        .noneMatch(source -> source.getName().contains(SCRIPT_PROPERTIES_SOURCE_NAME_MARKER))) {
+        .noneMatch(CommandApiService::isScriptPropertiesSource)) {
       String message =
           "ecuacion-tool-command-api-scripts.properties was not found. Without it no scriptId "
               + "can ever be resolved, so this module cannot execute any script. Place the file "
@@ -525,9 +529,18 @@ public class CommandApiService {
   }
 
   /**
+   * Returns whether {@code source} is backed by
+   * {@code ecuacion-tool-command-api-scripts.properties}, wherever it was loaded from (see
+   * {@link #SCRIPT_PROPERTIES_SOURCE_NAME_PATTERN}).
+   */
+  private static boolean isScriptPropertiesSource(PropertySource<?> source) {
+    return SCRIPT_PROPERTIES_SOURCE_NAME_PATTERN.matcher(source.getName()).find();
+  }
+
+  /**
    * Resolves {@code scriptId} to a {@link ScriptDefinition}, consulting only the
    * {@link PropertySource}s backed by {@code ecuacion-tool-command-api-scripts.properties} (see
-   * {@link #SCRIPT_PROPERTIES_SOURCE_NAME_MARKER}) rather than the full merged
+   * {@link #SCRIPT_PROPERTIES_SOURCE_NAME_PATTERN}) rather than the full merged
    * {@link org.springframework.core.env.Environment}.
    *
    * <p>Iterates {@code env.getPropertySources()} in priority order so that, if the file is
@@ -542,7 +555,7 @@ public class CommandApiService {
    */
   private @Nullable ScriptDefinition resolveScriptDefinition(String scriptId) {
     for (PropertySource<?> source : env.getPropertySources()) {
-      if (!source.getName().contains(SCRIPT_PROPERTIES_SOURCE_NAME_MARKER)) {
+      if (!isScriptPropertiesSource(source)) {
         continue;
       }
 
@@ -601,7 +614,7 @@ public class CommandApiService {
    * property value from {@code env} - application.properties, OS environment variables, JVM
    * system properties, command-line arguments, or any other source Spring Boot's Environment
    * abstraction can resolve. Unlike scriptId resolution (see
-   * {@link #SCRIPT_PROPERTIES_SOURCE_NAME_MARKER}), it's fine to consult the full merged
+   * {@link #SCRIPT_PROPERTIES_SOURCE_NAME_PATTERN}), it's fine to consult the full merged
    * Environment here: the string being resolved is an administrator-authored
    * {@code script.<id>} value in {@code ecuacion-tool-command-api-scripts.properties}, not
    * client input, so there's no risk of an attacker-chosen {@code ${NAME}} leaking an unrelated
